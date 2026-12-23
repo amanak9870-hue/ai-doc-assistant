@@ -1,6 +1,7 @@
 import os
 from typing import List
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -66,8 +67,8 @@ class AskRequest(BaseModel):
 
 
 @app.get("/")
-def root():
-    return {"status": "DocuMind AI Backend Running", "loaded_files": uploaded_files}
+def serve_frontend():
+    return FileResponse("../index.html")
 
 
 @app.post("/upload")
