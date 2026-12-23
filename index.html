@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Assistant</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1 { text-align: center; color: #1a73e8; }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        input[type="file"], input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 15px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+        button {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            width: 100%;
+        }
+        button:hover { background-color: #1557b0; }
+        #uploadStatus { margin-top: 12px; font-weight: bold; }
+        #answerBox {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #1a73e8;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📄 AI Document Assistant</h1>
+
+    <div class="card">
+        <h3>1. अपनी PDF फ़ाइल अपलोड करें</h3>
+        <input type="file" id="pdfFile" accept=".pdf">
+        <button onclick="uploadPDF()">Upload & Process PDF</button>
+        <div id="uploadStatus"></div>
+    </div>
+
+    <div class="card">
+        <h3>2. डॉक्यूमेंट से सवाल पूछें</h3>
+        <input type="text" id="question" placeholder="उदाहरण: List all practicals in this document">
+        <button onclick="askQuestion()">Ask AI</button>
+        <div id="answerBox"></div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        async function uploadPDF() {
+            const fileInput = document.getElementById("pdfFile");
+            const status = document.getElementById("uploadStatus");
+
+            if (!fileInput.files[0]) {
+                alert("कृपया पहले कोई PDF फ़ाइल चुनें!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            status.style.color = "#1a73e8";
+            status.innerText = "⏳ PDF प्रोसेस हो रही है, कृपया प्रतीक्षा करें...";
+
+            try {
+                const res = await fetch(`${API_URL}/upload`, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    status.style.color = "#2e7d32";
+                    status.innerText = "✅ " + data.message;
+                } else {
+                    status.style.color = "#d32f2f";
+                    status.innerText = "❌ एरर: " + (data.detail || "अपलोड फेल हो गया");
+                }
+            } catch (err) {
+                status.style.color = "#d32f2f";
+                status.innerText = "❌ सर्वर से कनेक्ट नहीं हो पाया। जांचें कि VS Code में सर्वर चल रहा है या नहीं।";
+            }
+        }
+
+        async function askQuestion() {
+            const question = document.getElementById("question").value.trim();
+            const answerBox = document.getElementById("answerBox");
+
+            if (!question) {
+                alert("कृपया अपना सवाल लिखें!");
+                return;
+            }
+
+            answerBox.style.display = "block";
+            answerBox.innerText = "🤖 AI जवाब तैयार कर रहा है...";
+
+            try {
+                const res = await fetch(`${API_URL}/ask`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: question })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    answerBox.innerText = data.answer;
+                } else {
+                    answerBox.innerText = "❌ एरर: " + (data.detail || "जवाब नहीं मिल सका");
+                }
+            } catch (err) {
+                answerBox.innerText = "❌ सर्वर से कनेक्ट नहीं हो पाया।";
+            }
+        }
+    </script>
+
+</body>
+</html>
