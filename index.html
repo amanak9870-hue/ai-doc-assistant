@@ -1,146 +1,298 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Document Assistant</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f0f2f5;
-            max-width: 700px;
-            margin: 40px auto;
-            padding: 20px;
-            color: #333;
-        }
-        h1 { text-align: center; color: #1a73e8; }
-        .card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-            margin-bottom: 20px;
-        }
-        input[type="file"], input[type="text"] {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0 15px 0;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            box-sizing: border-box;
-            font-size: 15px;
-        }
-        button {
-            background-color: #1a73e8;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 15px;
-            font-weight: bold;
-            width: 100%;
-        }
-        button:hover { background-color: #1557b0; }
-        #uploadStatus { margin-top: 12px; font-weight: bold; }
-        #answerBox {
-            margin-top: 15px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-left: 4px solid #1a73e8;
-            border-radius: 6px;
-            white-space: pre-wrap;
-            line-height: 1.6;
-            display: none;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuMind AI — Multi-Document RAG Assistant</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background-color: #f0f4f9;
+      color: #1f2937;
+      max-width: 850px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0;
+      color: #1a73e8;
+      font-size: 28px;
+    }
+    header p {
+      margin: 6px 0 0;
+      color: #5f6368;
+      font-size: 14px;
+    }
+    .card {
+      background: #ffffff;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #202124;
+    }
+    .upload-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="file"] {
+      flex: 1;
+      padding: 10px;
+      border: 1px dashed #1a73e8;
+      border-radius: 8px;
+      background: #f8fbff;
+    }
+    button {
+      background-color: #1a73e8;
+      color: white;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button:hover { background-color: #1557b0; }
+    button.secondary {
+      background-color: #e8eaed;
+      color: #3c4043;
+    }
+    button.secondary:hover { background-color: #dadce0; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #status {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #188038;
+    }
+    .file-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .file-badge {
+      background: #e8f0fe;
+      color: #1967d2;
+      padding: 5px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    #chatBox {
+      max-height: 400px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding-right: 4px;
+    }
+    .msg {
+      padding: 14px 16px;
+      border-radius: 10px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      font-size: 15px;
+    }
+    .msg.user {
+      background: #1a73e8;
+      color: white;
+      align-self: flex-end;
+      max-width: 80%;
+    }
+    .msg.ai {
+      background: #f8f9fa;
+      border-left: 4px solid #1a73e8;
+      align-self: flex-start;
+      width: 100%;
+    }
+    .citations {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+      color: #5f6368;
+    }
+    .citation-tag {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .ask-row {
+      display: flex;
+      gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+  </style>
 </head>
 <body>
+  <header>
+    <h1>⚡ DocuMind AI</h1>
+    <p>Multi-Document RAG Assistant with Automated Page-Level Citations</p>
+  </header>
 
-    <h1>📄 AI Document Assistant</h1>
-
-    <div class="card">
-        <h3>1. अपनी PDF फ़ाइल अपलोड करें</h3>
-        <input type="file" id="pdfFile" accept=".pdf">
-        <button onclick="uploadPDF()">Upload & Process PDF</button>
-        <div id="uploadStatus"></div>
+  <div class="card">
+    <h2>1. Upload PDF Knowledge Base</h2>
+    <div class="upload-row">
+      <input type="file" id="pdfInput" accept=".pdf" multiple />
+      <button id="uploadBtn" onclick="uploadPDFs()">Upload PDFs</button>
+      <button class="secondary" onclick="resetKnowledgeBase()">Clear All</button>
     </div>
+    <div id="status"></div>
+    <div class="file-badges" id="fileBadges"></div>
+  </div>
 
-    <div class="card">
-        <h3>2. डॉक्यूमेंट से सवाल पूछें</h3>
-        <input type="text" id="question" placeholder="उदाहरण: List all practicals in this document">
-        <button onclick="askQuestion()">Ask AI</button>
-        <div id="answerBox"></div>
+  <div class="card">
+    <h2>2. Ask Questions Across Documents</h2>
+    <div id="chatBox"></div>
+    <div class="ask-row">
+      <input type="text" id="questionInput" placeholder="Ask anything from your uploaded PDFs..." onkeypress="if(event.key==='Enter') askQuestion()" />
+      <button id="askBtn" onclick="askQuestion()">Ask AI</button>
     </div>
+  </div>
 
-    <script>
-        const API_URL = "http://127.0.0.1:8000";
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    let chatHistory = [];
 
-        async function uploadPDF() {
-            const fileInput = document.getElementById("pdfFile");
-            const status = document.getElementById("uploadStatus");
+    function renderFiles(files) {
+      const container = document.getElementById("fileBadges");
+      container.innerHTML = "";
+      files.forEach(name => {
+        const span = document.createElement("span");
+        span.className = "file-badge";
+        span.textContent = "📄 " + name;
+        container.appendChild(span);
+      });
+    }
 
-            if (!fileInput.files[0]) {
-                alert("कृपया पहले कोई PDF फ़ाइल चुनें!");
-                return;
-            }
+    async function uploadPDFs() {
+      const input = document.getElementById("pdfInput");
+      const status = document.getElementById("status");
+      const btn = document.getElementById("uploadBtn");
 
-            const formData = new FormData();
-            formData.append("file", fileInput.files[0]);
+      if (!input.files.length) {
+        status.style.color = "#d93025";
+        status.textContent = "Please select at least one PDF file.";
+        return;
+      }
 
-            status.style.color = "#1a73e8";
-            status.innerText = "⏳ PDF प्रोसेस हो रही है, कृपया प्रतीक्षा करें...";
+      const formData = new FormData();
+      for (const file of input.files) {
+        formData.append("files", file);
+      }
 
-            try {
-                const res = await fetch(`${API_URL}/upload`, {
-                    method: "POST",
-                    body: formData
-                });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    status.style.color = "#2e7d32";
-                    status.innerText = "✅ " + data.message;
-                } else {
-                    status.style.color = "#d32f2f";
-                    status.innerText = "❌ एरर: " + (data.detail || "अपलोड फेल हो गया");
-                }
-            } catch (err) {
-                status.style.color = "#d32f2f";
-                status.innerText = "❌ सर्वर से कनेक्ट नहीं हो पाया। जांचें कि VS Code में सर्वर चल रहा है या नहीं।";
-            }
-        }
+      btn.disabled = true;
+      status.style.color = "#1a73e8";
+      status.textContent = "Indexing PDFs and generating vector embeddings...";
 
-        async function askQuestion() {
-            const question = document.getElementById("question").value.trim();
-            const answerBox = document.getElementById("answerBox");
+      try {
+        const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
 
-            if (!question) {
-                alert("कृपया अपना सवाल लिखें!");
-                return;
-            }
+        status.style.color = "#188038";
+        status.textContent = `✅ ${data.message} (${data.total_chunks} chunks indexed)`;
+        renderFiles(data.files);
+        input.value = "";
+      } catch (err) {
+        status.style.color = "#d93025";
+        status.textContent = "❌ Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
-            answerBox.style.display = "block";
-            answerBox.innerText = "🤖 AI जवाब तैयार कर रहा है...";
+    async function resetKnowledgeBase() {
+      const status = document.getElementById("status");
+      try {
+        await fetch(`${API_BASE}/reset`, { method: "POST" });
+        document.getElementById("fileBadges").innerHTML = "";
+        document.getElementById("chatBox").innerHTML = "";
+        chatHistory = [];
+        status.style.color = "#5f6368";
+        status.textContent = "Knowledge base cleared.";
+      } catch (err) {
+        status.style.color = "#d93025";
+        status.textContent = "❌ Error: " + err.message;
+      }
+    }
 
-            try {
-                const res = await fetch(`${API_URL}/ask`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question: question })
-                });
-                const data = await res.json();
+    function appendMessage(role, text, citations = []) {
+      const chatBox = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
 
-                if (res.ok) {
-                    answerBox.innerText = data.answer;
-                } else {
-                    answerBox.innerText = "❌ एरर: " + (data.detail || "जवाब नहीं मिल सका");
-                }
-            } catch (err) {
-                answerBox.innerText = "❌ सर्वर से कनेक्ट नहीं हो पाया।";
-            }
-        }
-    </script>
+      if (role === "ai" && citations.length > 0) {
+        const citeDiv = document.createElement("div");
+        citeDiv.className = "citations";
+        citeDiv.innerHTML = "<strong>Sources:</strong> ";
+        citations.forEach(c => {
+          const tag = document.createElement("span");
+          tag.className = "citation-tag";
+          tag.textContent = `${c.source} (Page ${c.page})`;
+          citeDiv.appendChild(tag);
+        });
+        div.appendChild(citeDiv);
+      }
 
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function askQuestion() {
+      const input = document.getElementById("questionInput");
+      const btn = document.getElementById("askBtn");
+      const question = input.value.trim();
+      if (!question) return;
+
+      appendMessage("user", question);
+      input.value = "";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, history: chatHistory })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to get answer");
+
+        appendMessage("ai", data.answer, data.citations || []);
+        chatHistory.push({ role: "user", content: question });
+        chatHistory.push({ role: "assistant", content: data.answer });
+      } catch (err) {
+        appendMessage("ai", "❌ Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
 </body>
 </html>
