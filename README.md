@@ -1,4 +1,5 @@
 ﻿# DocuMind AI — Multi-Document RAG Assistant
+**Live Demo:** https://documind-ai-at9t.onrender.com *(Note: Hosted on Render free tier; initial load may take ~30 seconds if idle)*
 
 An end-to-end Retrieval-Augmented Generation (RAG) web application that allows users to upload multiple PDF documents and ask context-aware questions with automated page-level source citations.
 
